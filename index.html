@@ -238,7 +238,7 @@ tr.click{cursor:pointer}
   <main>
     <!-- ============ SAISIE ============ -->
     <section id="v-saisie" class="view">
-      <header class="top"><div><h1 id="sTitle">Nouveau point de regroupement</h1><div class="sub">N° du PDR, position, rue, X/Y et bacs (1 à 3)</div></div></header>
+      <header class="top"><div><h1 id="sTitle">Nouveau point de regroupement</h1><div class="sub">N° du PDR, position, rue, X/Y et bacs</div></div></header>
       <div id="ctxBar" class="ctx hide"><div><small style="color:var(--side-mute)">Inventaire du circuit</small><br><b id="ctxName"></b></div><button class="btn sm ghost" onclick="go('guidage')">Retour au guidage</button></div>
 
       <div id="formWrap" style="display:flex;flex-direction:column;gap:12px">
@@ -693,16 +693,16 @@ function renderBacs() {
         <button type="button" class="btn ${(b.photoData || b.photo_url) ? 'ghost' : ''}" onclick="takePhoto(${i})"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>${(b.photoData || b.photo_url) ? 'Reprendre la photo' : 'Prendre une photo du bac'}</button></div>
       ${(b.photoData || b.photo_url) ? '' : '<div class="ph-miss">Photo du bac à prendre</div>'}</div>
     </div>`).join('');
-  $('#btnAddBac').disabled = F.bacs.length >= 3;
-  $('#btnAddBac').textContent = F.bacs.length >= 3 ? '3 bacs maximum par PDR' : '+ Ajouter un bac';
+  $('#btnAddBac').disabled = false;
+  $('#btnAddBac').textContent = '+ Ajouter un bac';
   updBacCount();
 }
 function updBacCount() {
   const vol = F.bacs.reduce((s, b) => s + (b.volume_l || 0), 0);
-  $('#bacCount').textContent = `${F.bacs.length}/3 · ${fmt(vol)} L`;
+  $('#bacCount').textContent = `${F.bacs.length} bac${F.bacs.length > 1 ? 's' : ''} · ${fmt(vol)} L`;
 }
 function setBacType(i, t) { const bt = BAC_TYPES.find(x => x.t === t); F.bacs[i].type_bac = t; if (bt.v) F.bacs[i].volume_l = bt.v; else F.bacs[i].volume_l = null; renderBacs(); }
-function addBac() { if (F.bacs.length < 3) { const last = F.bacs[F.bacs.length - 1]; F.bacs.push({type_bac: last?.type_bac || '', volume_l: last?.volume_l || null, autre: last?.autre, etat: 'Bon', puce: ''}); renderBacs(); } }
+function addBac() { { const last = F.bacs[F.bacs.length - 1]; F.bacs.push({type_bac: last?.type_bac || '', volume_l: last?.volume_l || null, autre: last?.autre, etat: 'Bon', puce: ''}); renderBacs(); } }
 function delBac(i) { if (F.bacs.length > 1) { F.bacs.splice(i, 1); renderBacs(); } }
 
 // --- enregistrement
@@ -721,7 +721,7 @@ function validate(p) {
   if (!p.numero) return 'Saisis le numéro du PDR.';
   if (p.lat == null) return 'Prends la position du PDR.';
   if (F.acc != null && F.acc > 50 && !confirm(`La précision GPS est faible (±${Math.round(F.acc)} m). Enregistrer quand même ?`)) return '';
-  if (!p.bacs.length || p.bacs.length > 3) return 'Un PDR contient de 1 à 3 bacs.';
+  if (!p.bacs.length) return 'Ajoute au moins un bac.';
   for (const [i, b] of p.bacs.entries()) {
     if (!b.type_bac) return `Choisis le type du bac ${i + 1}.`;
     if (!b.volume_l) return `Indique le volume du bac ${i + 1}.`;
@@ -1007,7 +1007,7 @@ function drawAll(fit) {
   const postes = [...new Set(cs.map(c => c.poste).filter(Boolean))];
   legendCtl.getContainer().innerHTML =
     (byP ? postes.map(p => `<div><s style="background:${POSTE_COL[p] || '#0E7C3A'}"></s>${esc(p)}</div>`).join('') : '') +
-    `<div><i style="background:#F59E0B"></i>PDR 1 bac</div><div><i style="background:#E00819"></i>PDR 2 bacs</div><div><i style="background:#7A0610"></i>PDR 3 bacs</div><div><i style="background:#fff;border:2px dashed #264C98;box-sizing:border-box"></i>Sans n° de PDR</div>`;
+    `<div><i style="background:#F59E0B"></i>PDR 1 bac</div><div><i style="background:#E00819"></i>PDR 2 bacs</div><div><i style="background:#7A0610"></i>PDR 3 bacs et +</div><div><i style="background:#fff;border:2px dashed #264C98;box-sizing:border-box"></i>Sans n° de PDR</div>`;
   renderKpis(cs, ps);
   if ((fit || !S._fitted) && (cs.length || ps.length)) {
     const g = L.featureGroup([...allLayers.circ.getLayers(), ...allLayers.pdr.getLayers()]);
