@@ -26,7 +26,24 @@ a.tile.main{background:var(--side);border-color:var(--side);color:#fff;box-shado
 a.tile.main span{color:var(--side-txt)}
 a.tile.main .ic{background:#fff;color:var(--side)}
 footer{text-align:center;font-size:11.5px;color:var(--mute)}
+@keyframes fadeUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+@keyframes logoIn{0%{opacity:0;transform:scale(.85)}100%{opacity:1;transform:none}}
+@keyframes ripple{to{transform:scale(4);opacity:0}}
+.home{animation:fadeUp .5s cubic-bezier(.2,.8,.2,1) both}
+.logo img{animation:logoIn .6s cubic-bezier(.2,.8,.2,1) .1s both}
+h1,p.sub{animation:fadeUp .45s ease .2s both}
+a.tile{position:relative;overflow:hidden;animation:fadeUp .45s cubic-bezier(.2,.8,.2,1) both;transition:transform .12s,background-color .2s,border-color .2s}
+a.tile:nth-of-type(1){animation-delay:.28s}a.tile:nth-of-type(2){animation-delay:.36s}a.tile:nth-of-type(3){animation-delay:.44s}
+a.tile:active{transform:scale(.98)}
+a.tile .ic{transition:transform .25s}a.tile:hover .ic{transform:rotate(-6deg) scale(1.06)}
+.ripple{position:absolute;border-radius:50%;background:rgba(38,76,152,.18);width:60px;height:60px;margin:-30px 0 0 -30px;transform:scale(0);animation:ripple .55s ease-out forwards;pointer-events:none}
+a.tile.main .ripple{background:rgba(255,255,255,.35)}
+footer{animation:fadeUp .4s ease .55s both}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
 </head>
 <body>
 <main class="home">
@@ -38,5 +55,7 @@ footer{text-align:center;font-size:11.5px;color:var(--mute)}
   <a class="tile" href="liste.html"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg></div><div><b>Inventaire</b><span>Liste, synthèse et export Excel</span></div></a>
   <footer>SOS Al Bayda — Contribuons tous à la propreté de notre ville</footer>
 </main>
+<script>document.addEventListener('pointerdown', e => { const b = e.target.closest('a.tile'); if (!b) return; const r = b.getBoundingClientRect(), s = document.createElement('span'); s.className = 'ripple'; s.style.left = (e.clientX - r.left) + 'px'; s.style.top = (e.clientY - r.top) + 'px'; b.appendChild(s); setTimeout(() => s.remove(), 600); }, {passive: true});</script>
+<script>if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));</script>
 </body>
 </html>

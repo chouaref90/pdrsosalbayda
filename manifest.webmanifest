@@ -1,0 +1,18 @@
+{
+  "id": "/saisie.html",
+  "name": "Inventaire PDR – SOS Al Bayda",
+  "short_name": "PDR Al Bayda",
+  "description": "Saisie des points de regroupement et des bacs – SOS Al Bayda",
+  "start_url": "/saisie.html",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0C2150",
+  "theme_color": "#0C2150",
+  "lang": "fr",
+  "icons": [
+    {"src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
