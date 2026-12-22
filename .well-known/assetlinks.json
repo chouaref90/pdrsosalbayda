@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "app.vercel.bacsurvey.twa",
+        "sha256_cert_fingerprints": ["20:C8:1F:AB:74:5E:14:07:7A:A4:28:49:B5:56:08:6F:FD:F7:B7:F0:EB:63:7E:AB:FD:2D:C7:5A:FA:DA:CE:39"]
+      }
+    }]
