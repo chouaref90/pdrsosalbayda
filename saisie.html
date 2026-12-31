@@ -175,6 +175,9 @@ tr.click{cursor:pointer}
 .photo-row .btn{flex:1;height:48px}
 .bac-ph{width:72px;height:72px;object-fit:cover;border-radius:8px;border:1px solid var(--line);flex:0 0 72px}
 .ph-miss{font-size:12px;color:var(--warn);font-weight:600}
+.pdr-ph{display:flex;gap:10px;align-items:center;margin-top:10px}
+.pdr-ph .btn{flex:1;height:48px}
+.pdr-ph img{width:96px;height:72px;object-fit:cover;border-radius:8px;border:1px solid var(--line);flex:0 0 96px;cursor:pointer}
 .pop-ph{width:56px;height:56px;object-fit:cover;border-radius:6px;margin:4px 4px 0 0;border:1px solid var(--line)}
 
 /* ---------- Page isolée ---------- */
@@ -425,6 +428,7 @@ body.fv-open{overflow:hidden}
         <div class="card">
           <h3><span class="num">2</span>Position</h3>
           <button class="btn big" id="btnPos" onclick="acquirePosition()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="8"/></svg>Utiliser ma position</button>
+          <div id="pdrPh" class="pdr-ph"></div>
           <div id="posInfo" class="hide" style="display:flex;flex-direction:column;gap:10px">
             <div class="row" style="justify-content:space-between"><span class="acc" id="accLbl"></span><span class="mini">Déplace le repère si besoin</span></div>
             <div id="miniMap"></div>
@@ -722,7 +726,7 @@ const F = {id: null, lat: null, lng: null, acc: null, x: null, y: null, bacs: []
 let miniMap, miniMarker, miniCirc, watchId;
 
 function resetForm(keepCtx) {
-  Object.assign(F, {id: null, lat: null, lng: null, acc: null, x: null, y: null, dist: null, bacs: [{type_bac: '', volume_l: null, etat: 'Bon', puce: ''}], client_uuid: uuid()});
+  Object.assign(F, {id: null, lat: null, lng: null, acc: null, x: null, y: null, dist: null, photo_url: null, photoData: null, bacs: [{type_bac: '', volume_l: null, etat: 'Bon', puce: ''}], client_uuid: uuid()});
   setSansNum(false);
   if (!keepCtx) { F.forcedCircuit = null; S.ctxCircuit = null; }
   ['#fNum', '#fRue', '#fQuartier', '#fObs'].forEach(s => $(s).value = '');
@@ -732,7 +736,7 @@ function resetForm(keepCtx) {
   $('#btnCancelEdit').classList.add('hide');
   $('#formWrap').classList.remove('hide'); $('#doneWrap').classList.add('hide');
   $('#btnPos').lastChild.textContent = 'Utiliser ma position';
-  updCtx(); renderBacs();
+  updCtx(); renderBacs(); renderPdrPhoto();
 }
 function updCtx() {
   const c = circById(F.forcedCircuit);
@@ -895,7 +899,7 @@ function buildPayload(ecraser) {
     lat: F.lat, lng: F.lng, x_lambert: F.x, y_lambert: F.y,
     precision_m: F.acc != null ? Math.round(F.acc * 10) / 10 : null,
     dist_circuit_m: F.dist != null ? Math.round(F.dist * 10) / 10 : null,
-    observation: $('#fObs').value.trim() || null, client_uuid: F.client_uuid, ecraser: !!ecraser, agent_nom: S.profil.nom,
+    observation: $('#fObs').value.trim() || null, photo_url: F.photo_url || null, photoData: F.photoData || null, client_uuid: F.client_uuid, ecraser: !!ecraser, agent_nom: S.profil.nom,
     bacs: F.bacs.map(b => ({type_bac: b.type_bac === 'Autre' ? ('Autre' + (b.autre ? ' : ' + b.autre : '')) : b.type_bac, volume_l: b.volume_l, etat: b.etat, photo_url: b.photo_url || null, photoData: b.photoData || null}))
   };
 }
@@ -908,6 +912,7 @@ function validate(p) {
     if (!b.type_bac) return `Choisis le type du bac ${i + 1}.`;
     if (!b.volume_l) return `Indique le volume du bac ${i + 1}.`;
   }
+  if (!p.photo_url && !p.photoData && !confirm('Pas de photo du PDR. Enregistrer quand même ?')) return '';
   const sansPhoto = p.bacs.map((b, i) => (b.photo_url || b.photoData) ? 0 : i + 1).filter(Boolean);
   if (sansPhoto.length && !confirm(`Pas de photo pour le bac ${sansPhoto.join(', ')}. Enregistrer quand même ?`)) return '';
   return null;
@@ -918,7 +923,7 @@ async function savePdr(ecraser) {
   if (v !== null) { if (v) toast(v, 'err'); return; }
   const btn = $('#btnSave'); btn.disabled = true; btn.textContent = 'Enregistrement…';
   try {
-    btn.textContent = p.bacs.some(b => b.photoData) ? 'Envoi des photos…' : 'Enregistrement…';
+    btn.textContent = (p.photoData || p.bacs.some(b => b.photoData)) ? 'Envoi des photos…' : 'Enregistrement…';
     await uploadPhotos(p);
     const {data, error} = await sb.rpc('enregistrer_pdr', {p: cleanPayload(p)});
     if (error) throw error;
@@ -952,7 +957,7 @@ function nextPdr() {
 function editPdr(id) {
   const p = S.pdrs.find(x => x.id === id); if (!p) return;
   resetForm(true);
-  Object.assign(F, {id: p.id, client_uuid: p.client_uuid || uuid(), dist: p.dist_circuit_m});
+  Object.assign(F, {id: p.id, client_uuid: p.client_uuid || uuid(), dist: p.dist_circuit_m, photo_url: p.photo_url || null, photoData: null}); renderPdrPhoto();
   $('#fNum').value = p.numero; $('#fObs').value = p.observation || '';
   F.snOrig = p.sans_numero ? p.numero : null; if (p.sans_numero) setSansNum(true, p.numero);
   F.bacs = (p.bacs || []).map(b => { const known = BAC_TYPES.some(t => t.t === b.type_bac); return {type_bac: known ? b.type_bac : 'Autre', autre: known ? '' : String(b.type_bac).replace(/^Autre( : )?/, ''), volume_l: b.volume_l, etat: b.etat, photo_url: b.photo_url || null, photoData: null}; });
@@ -971,6 +976,12 @@ function editPdr(id) {
 /* ---------- photos des bacs ---------- */
 let PH_I = 0;
 function takePhoto(i) { PH_I = i; $('#phFile').click(); }
+function renderPdrPhoto() {
+  const el = document.getElementById('pdrPh'); if (!el) return;
+  const src = F.photoData || F.photo_url;
+  el.innerHTML = (src ? `<img src="${F.photoData || esc(F.photo_url)}" alt="Photo du PDR" onclick="takePhoto(-1)">` : '') +
+    `<button type="button" class="btn ${src ? 'ghost' : 'red'}" onclick="takePhoto(-1)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>${src ? 'Reprendre la photo du PDR' : 'Prendre une photo du PDR'}</button>`;
+}
 $('#phFile').onchange = () => {
   const f = $('#phFile').files[0]; $('#phFile').value = ''; if (!f) return;
   const url = URL.createObjectURL(f), img = new Image();
@@ -978,12 +989,20 @@ $('#phFile').onchange = () => {
     const k = Math.min(1, 1280 / Math.max(img.naturalWidth, img.naturalHeight));
     const c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
     c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
-    F.bacs[PH_I].photoData = c.toDataURL('image/jpeg', 0.72); renderBacs();
+    const d = c.toDataURL('image/jpeg', 0.72);
+    if (PH_I < 0) { F.photoData = d; renderPdrPhoto(); } else { F.bacs[PH_I].photoData = d; renderBacs(); }
   };
   img.onerror = () => toast('Photo illisible', 'err');
   img.src = url;
 };
 async function uploadPhotos(p) {
+  if (p.photoData) {
+    const blob = await (await fetch(p.photoData)).blob();
+    const path = `${(p.numero || 'SN').replace(/[^A-Z0-9_-]/gi, '_')}/${p.client_uuid}_pdr_${Date.now()}.jpg`;
+    const {error} = await sb.storage.from(CONFIG.bucketPhotos).upload(path, blob, {contentType: 'image/jpeg', upsert: true});
+    if (error) throw error;
+    p.photo_url = sb.storage.from(CONFIG.bucketPhotos).getPublicUrl(path).data.publicUrl; p.photoData = null; if (p.client_uuid === F.client_uuid) { F.photo_url = p.photo_url; F.photoData = null; }
+  }
   for (const [i, b] of p.bacs.entries()) {
     if (!b.photoData) continue;
     const blob = await (await fetch(b.photoData)).blob();
@@ -994,7 +1013,7 @@ async function uploadPhotos(p) {
     b.photoData = null;
   }
 }
-const cleanPayload = p => ({...p, bacs: p.bacs.map(({photoData, ...b}) => b)});
+const cleanPayload = ({photoData, ...p}) => ({...p, bacs: p.bacs.map(({photoData, ...b}) => b)});
 
 /* ---------- supprimer un bac erroné d'un PDR déjà enregistré ---------- */
 async function delBacSaved(pdrId, rang) {
@@ -1032,7 +1051,7 @@ const ficheBacs = p => {
 };
 const ficheDate = p => FICHE.date ? new Date(FICHE.date + 'T12:00').toLocaleDateString('fr-FR') : (p.created_at ? new Date(p.created_at).toLocaleDateString('fr-FR') : '');
 function fichePage(p, i, n) {
-  const photos = (p.bacs || []).map(b => b.photo_url).filter(Boolean).slice(0, 3);
+  const photos = [p.photo_url, ...(p.bacs || []).map(b => b.photo_url)].filter(Boolean).slice(0, 3);
   const commune = CONFIG.logoCommune ? `<img src="${CONFIG.logoCommune}" alt="Commune de Casablanca">` : '<div class="fc-ph">Commune de<br><b>Casablanca</b></div>';
   return `<section class="fpage">
     <div class="fh">
@@ -1147,6 +1166,7 @@ function pdrPopup(p) {
     <div class="mini">${p.arrondissement ? 'Arrondissement : <b>' + esc(p.arrondissement) + '</b>' : 'Circuit : <b>' + esc(p.circuit_nom || 'hors circuit') + '</b>'}</div>
     <div class="mini mono">X ${fmt(p.x_lambert, 2)} · Y ${fmt(p.y_lambert, 2)}</div>
     <ul style="margin:6px 0;padding-left:18px">${(p.bacs || []).map(b => `<li>${esc(b.type_bac)} — ${fmt(b.volume_l)} L <span class="tag ${b.etat === 'Bon' ? 'ok' : b.etat === 'Abîmé' ? 'w' : 'ko'}">${esc(b.etat)}</span>${p.id > 0 ? ` <button class="xbac" title="Supprimer ce bac" onclick="delBacSaved(${p.id}, ${b.rang})">✕ Supprimer</button>` : ''}</li>`).join('')}</ul>
+    ${p.photo_url ? `<a href="${esc(p.photo_url)}" target="_blank"><img class="pop-ph" style="width:100%;height:120px;object-fit:cover" src="${esc(p.photo_url)}" alt="Photo du PDR"></a>` : ''}
     ${(p.bacs || []).some(b => b.photo_url) ? `<div>${(p.bacs || []).filter(b => b.photo_url).map(b => `<a href="${esc(b.photo_url)}" target="_blank"><img class="pop-ph" src="${esc(b.photo_url)}" alt="Bac ${b.rang}"></a>`).join('')}</div>` : ''}
     <div class="mini">${esc(p.agent_nom || '')} · ${p.created_at ? new Date(p.created_at).toLocaleString('fr-FR', {dateStyle: 'short', timeStyle: 'short'}) : ''}</div>
     ${p.id > 0 ? `<div style="display:flex;gap:6px;margin-top:6px"><button class="btn sm ghost" style="flex:1" onclick="editPdr(${p.id})">Modifier</button><button class="btn sm ghost delpdr" style="flex:1" onclick="delPdrSaved(${p.id})">Supprimer</button><button class="btn sm ghost" style="flex:1" onclick="openFiches([S.pdrs.find(x => x.id === ${p.id})])">Fiche</button></div>` : ''}</div>`;
@@ -1396,7 +1416,7 @@ function exportXlsx() {
     'N° PDR': p.numero, 'Sans n° PDR': p.sans_numero ? 'Oui' : 'Non', 'Préfecture': p.prefecture || '', 'Arrondissement': p.arrondissement || '', 'Circuit': p.circuit_nom || 'Hors circuit', 'Poste': p.circuit_poste || '', 'Rue': p.rue || '', 'Quartier': p.quartier || '',
     'X Lambert': p.x_lambert != null ? +p.x_lambert : '', 'Y Lambert': p.y_lambert != null ? +p.y_lambert : '', 'Latitude': p.lat, 'Longitude': p.lng,
     'Précision GPS (m)': p.precision_m ?? '', 'Distance au circuit (m)': p.dist_circuit_m ?? '',
-    'Bac n°': b.rang, 'Type de bac': b.type_bac, 'Volume (L)': b.volume_l, 'État': b.etat, 'Photo du bac': b.photo_url || '',
+    'Bac n°': b.rang, 'Type de bac': b.type_bac, 'Volume (L)': b.volume_l, 'État': b.etat, 'Photo du bac': b.photo_url || '', 'Photo du PDR': p.photo_url || '',
     'Nb bacs du PDR': p.nb_bacs, 'Observation': p.observation || '', 'Agent': p.agent_nom || '', 'Date saisie': p.created_at ? new Date(p.created_at).toLocaleString('fr-FR') : ''
   })));
   const synth = circStats().map(r => ({[S.circuits.length ? 'Circuit' : 'Arrondissement']: r.nom, 'Poste': r.poste, 'Longueur (m)': r.len ? Math.round(r.len) : '', 'PDR': r.pdr, 'dont sans n°': r.sn || 0, 'Bacs': r.bacs, '660 L': r.v660, '1100 L': r.v1100, 'Autres': r.autres, 'Abîmés / à remplacer': r.abim, 'Volume (m³)': Math.round(r.vol / 100) / 10}));
