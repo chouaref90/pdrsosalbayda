@@ -491,6 +491,7 @@ body.fv-open{overflow:hidden}
         <button class="btn ghost sm" onclick="refreshAll()">Actualiser</button></header>
       <div class="kpis" id="kpis"></div>
       <div class="filters">
+        <label class="f">Arrondissement<select id="cArr" onchange="drawAll(true)"><option value="">Tous</option></select></label>
         <label class="f">Poste<select id="cPoste" onchange="drawAll()"><option value="">Tous</option></select></label>
         <label class="f">Circuit<select id="cCircuit" onchange="drawAll(true)"><option value="">Tous</option></select></label>
         <label class="f">Couleur des circuits<select id="cColor" onchange="drawAll()"><option value="poste">Par poste</option><option value="circuit">Par circuit</option></select></label>
@@ -1263,6 +1264,14 @@ function drawAll(fit) {
   if (!mapAll) return;
   allLayers.circ.clearLayers(); allLayers.pdr.clearLayers();
   const fp = $('#cPoste').value, fc = $('#cCircuit').value, byP = $('#cColor').value === 'poste';
+  const arrs = [...new Set(S.pdrs.map(p => p.arrondissement || '').filter(Boolean))].sort((a, b) => a.localeCompare(b, 'fr'));
+  const sa = $('#cArr'), fa0 = sa.value, key = arrs.join('|') + (S.pdrs.some(p => !p.arrondissement) ? '|∅' : '');
+  if (sa.dataset.k !== key) {
+    sa.dataset.k = key;
+    sa.innerHTML = '<option value="">Tous</option>' + arrs.map(a => `<option>${esc(a)}</option>`).join('') + (key.endsWith('|∅') ? '<option value="∅">Sans arrondissement</option>' : '');
+    sa.value = [...sa.options].some(o => o.value === fa0) ? fa0 : '';
+  }
+  const fa = sa.value, okA = p => !fa || (fa === '∅' ? !p.arrondissement : p.arrondissement === fa);
   const cs = S.circuits.filter(c => (!fp || c.poste === fp) && (!fc || c.id == fc));
   const ids = new Set(cs.map(c => c.id));
   cs.forEach(c => {
@@ -1273,7 +1282,7 @@ function drawAll(fit) {
       .bindPopup(`<b>${esc(c.nom)}</b><br>${esc(c.poste || '')}${c.secteur ? ' · ' + esc(c.secteur) : ''}<br>Longueur : ${fmtDist(c.longueur_m)}<br>${n.length} PDR · ${n.reduce((s, p) => s + (p.nb_bacs || 0), 0)} bacs${AFF.traceLine(c.id) ? '<div style="margin-top:6px;padding-top:6px;border-top:1px solid #EEF1F5"><span class="mini">Affectation du jour</span><br>' + AFF.traceLine(c.id) + '</div>' : ''}<br>`)
       .addTo(allLayers.circ);
   });
-  const ps = S.pdrs.filter(p => fc ? p.circuit_id == fc : (!fp || ids.has(p.circuit_id) || (!p.circuit_id && !fp)));
+  const ps = S.pdrs.filter(p => okA(p) && (fc ? p.circuit_id == fc : (!fp || ids.has(p.circuit_id) || (!p.circuit_id && !fp))));
   ps.forEach(p => {
     L.circleMarker([p.lat, p.lng], {radius: 7, color: p.sans_numero ? '#264C98' : '#fff', weight: p.sans_numero ? 3 : 2, dashArray: p.sans_numero ? '3 2' : null, fillColor: p._pending ? '#9CA3AF' : BAC_COL(p.nb_bacs), fillOpacity: 1})
       .bindTooltip(p.numero).bindPopup(pdrPopup(p)).addTo(allLayers.pdr);
@@ -1284,7 +1293,7 @@ function drawAll(fit) {
     `<div><i style="background:#F59E0B"></i>PDR 1 bac</div><div><i style="background:#E00819"></i>PDR 2 bacs</div><div><i style="background:#7A0610"></i>PDR 3 bacs et +</div><div><i style="background:#fff;border:2px dashed #264C98;box-sizing:border-box"></i>Sans n° de PDR</div>`;
   renderKpis(cs, ps);
   if ((fit || !S._fitted) && (cs.length || ps.length)) {
-    const g = L.featureGroup([...allLayers.circ.getLayers(), ...allLayers.pdr.getLayers()]);
+    const g = L.featureGroup(fa && ps.length ? allLayers.pdr.getLayers() : [...allLayers.circ.getLayers(), ...allLayers.pdr.getLayers()]);
     try { mapAll.fitBounds(g.getBounds(), {padding: [20, 20]}); S._fitted = true; } catch (e) {}
   }
 }
@@ -1303,7 +1312,7 @@ function findPdr() {
   const q = $('#cSearch').value.trim().toLowerCase(); if (!q) return;
   const p = S.pdrs.find(p => p.numero.toLowerCase() === q) || S.pdrs.find(p => p.numero.toLowerCase().includes(q) || (p.rue || '').toLowerCase().includes(q));
   if (!p) return toast('Aucun PDR trouvé', 'err');
-  $('#cPoste').value = ''; $('#cCircuit').value = ''; drawAll();
+  $('#cPoste').value = ''; $('#cCircuit').value = ''; $('#cArr').value = ''; drawAll();
   mapAll.setView([p.lat, p.lng], 19);
   allLayers.pdr.eachLayer(l => { const ll = l.getLatLng(); if (ll.lat === p.lat && ll.lng === p.lng) l.openPopup(); });
 }
