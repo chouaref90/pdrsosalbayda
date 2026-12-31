@@ -506,7 +506,7 @@ body.fv-open{overflow:hidden}
         <button class="btn" onclick="exportXlsx()">Exporter Excel</button></header>
       <div class="card"><h3>Synthèse par arrondissement</h3><div class="tablewrap" id="tblCirc"></div></div>
       <div class="card">
-        <div class="row" style="justify-content:space-between"><h3>Points de regroupement</h3><div class="row"><input id="lSearch" placeholder="Rechercher (N°, rue, arrondissement, agent)" style="max-width:320px" oninput="renderPdrTable()"><button class="btn" id="btnFiches" onclick="fichesListe()" title="Une fiche A4 par PDR de la liste affichée">Fiches PDF</button></div></div>
+        <div class="row" style="justify-content:space-between"><h3>Points de regroupement</h3><div class="row"><select id="lArr" onchange="renderLists()" style="max-width:220px" title="Arrondissement"><option value="">Tous les arrondissements</option></select><input id="lSearch" placeholder="Rechercher (N°, rue, arrondissement, agent)" style="max-width:320px" oninput="renderPdrTable()"><button class="btn" id="btnFiches" onclick="fichesListe()" title="Une fiche A4 par PDR de la liste affichée">Fiches PDF</button></div></div>
         <div class="tablewrap" id="tblPdr"></div>
       </div>
     </section>
@@ -1320,20 +1320,33 @@ function findPdr() {
 /* =====================================================================
    LISTES & EXPORT
    ===================================================================== */
+function pdrsArr() {
+  const sa = document.getElementById('lArr'); if (!sa) return S.pdrs;
+  const arrs = [...new Set(S.pdrs.map(p => p.arrondissement || '').filter(Boolean))].sort((a, b) => a.localeCompare(b, 'fr'));
+  const vide = S.pdrs.some(p => !p.arrondissement), key = arrs.join('|') + (vide ? '|∅' : ''), v0 = sa.value;
+  if (sa.dataset.k !== key) {
+    sa.dataset.k = key;
+    sa.innerHTML = '<option value="">Tous les arrondissements</option>' + arrs.map(a => `<option>${esc(a)}</option>`).join('') + (vide ? '<option value="∅">Sans arrondissement</option>' : '');
+    sa.value = [...sa.options].some(o => o.value === v0) ? v0 : '';
+  }
+  const fa = sa.value;
+  return !fa ? S.pdrs : S.pdrs.filter(p => fa === '∅' ? !p.arrondissement : p.arrondissement === fa);
+}
 function circStats() {
+  const PS = pdrsArr();
   if (!S.circuits.length) {
-    const g = {}; S.pdrs.forEach(p => (g[p.arrondissement || 'Sans arrondissement'] ||= []).push(p));
+    const g = {}; PS.forEach(p => (g[p.arrondissement || 'Sans arrondissement'] ||= []).push(p));
     return Object.entries(g).sort((a, b) => a[0].localeCompare(b[0], 'fr')).map(([nom, ps]) => { const bacs = ps.flatMap(p => p.bacs || []);
       return {nom, poste: '', pdr: ps.length, sn: ps.filter(p => p.sans_numero).length, bacs: bacs.length, vol: bacs.reduce((s, b) => s + (+b.volume_l || 0), 0),
         v660: bacs.filter(b => b.volume_l == 660).length, v1100: bacs.filter(b => b.volume_l == 1100).length, autres: bacs.filter(b => b.volume_l != 660 && b.volume_l != 1100).length, abim: bacs.filter(b => b.etat !== 'Bon').length}; });
   }
   const rows = S.circuits.map(c => {
-    const ps = S.pdrs.filter(p => p.circuit_id == c.id); const bacs = ps.flatMap(p => p.bacs || []);
+    const ps = PS.filter(p => p.circuit_id == c.id); const bacs = ps.flatMap(p => p.bacs || []);
     return {c, nom: c.nom, poste: c.poste || '', pdr: ps.length, bacs: bacs.length, vol: bacs.reduce((s, b) => s + (+b.volume_l || 0), 0),
       v660: bacs.filter(b => b.volume_l == 660).length, v1100: bacs.filter(b => b.volume_l == 1100).length,
       autres: bacs.filter(b => b.volume_l != 660 && b.volume_l != 1100).length, abim: bacs.filter(b => b.etat !== 'Bon').length, sn: ps.filter(p => p.sans_numero).length, len: c.longueur_m};
   });
-  const hc = S.pdrs.filter(p => !p.circuit_id);
+  const hc = PS.filter(p => !p.circuit_id);
   if (hc.length) { const bacs = hc.flatMap(p => p.bacs || []); rows.push({nom: 'Hors circuit', poste: '', pdr: hc.length, sn: hc.filter(p => p.sans_numero).length, bacs: bacs.length, vol: bacs.reduce((s, b) => s + (+b.volume_l || 0), 0), v660: bacs.filter(b => b.volume_l == 660).length, v1100: bacs.filter(b => b.volume_l == 1100).length, autres: bacs.filter(b => b.volume_l != 660 && b.volume_l != 1100).length, abim: bacs.filter(b => b.etat !== 'Bon').length}); }
   return rows;
 }
@@ -1346,7 +1359,7 @@ function renderLists() {
 }
 function renderPdrTable() {
   const q = ($('#lSearch').value || '').toLowerCase();
-  const ps = S.pdrs.filter(p => !q || [p.numero, p.rue, p.quartier, p.arrondissement, p.circuit_nom, p.agent_nom].some(v => (v || '').toLowerCase().includes(q)))
+  const ps = pdrsArr().filter(p => !q || [p.numero, p.rue, p.quartier, p.arrondissement, p.circuit_nom, p.agent_nom].some(v => (v || '').toLowerCase().includes(q)))
     .sort((a, b) => (b.created_at || '').localeCompare(a.created_at || ''));
   S.lastListe = [...ps].reverse(); const bf = $('#btnFiches'); if (bf) bf.textContent = `Fiches PDF (${ps.filter(p => p.id > 0).length})`;
   $('#tblPdr').innerHTML = `<table><thead><tr><th>Actions</th><th>N° PDR</th><th>Rue</th><th>Arrondissement</th><th class="n">Bacs</th><th>Détail</th><th class="n">X</th><th class="n">Y</th><th>Agent</th><th>Date</th></tr></thead><tbody>
@@ -1363,14 +1376,14 @@ async function delPdr(id) {
 }
 function exportXlsx() {
   const lignes = [];
-  S.pdrs.forEach(p => (p.bacs || []).forEach(b => lignes.push({
+  pdrsArr().forEach(p => (p.bacs || []).forEach(b => lignes.push({
     'N° PDR': p.numero, 'Sans n° PDR': p.sans_numero ? 'Oui' : 'Non', 'Préfecture': p.prefecture || '', 'Arrondissement': p.arrondissement || '', 'Circuit': p.circuit_nom || 'Hors circuit', 'Poste': p.circuit_poste || '', 'Rue': p.rue || '', 'Quartier': p.quartier || '',
     'X Lambert': p.x_lambert != null ? +p.x_lambert : '', 'Y Lambert': p.y_lambert != null ? +p.y_lambert : '', 'Latitude': p.lat, 'Longitude': p.lng,
     'Précision GPS (m)': p.precision_m ?? '', 'Distance au circuit (m)': p.dist_circuit_m ?? '',
     'Bac n°': b.rang, 'Type de bac': b.type_bac, 'Volume (L)': b.volume_l, 'État': b.etat, 'Photo du bac': b.photo_url || '',
     'Nb bacs du PDR': p.nb_bacs, 'Observation': p.observation || '', 'Agent': p.agent_nom || '', 'Date saisie': p.created_at ? new Date(p.created_at).toLocaleString('fr-FR') : ''
   })));
-  const synth = circStats().map(r => ({'Circuit': r.nom, 'Poste': r.poste, 'Longueur (m)': r.len ? Math.round(r.len) : '', 'PDR': r.pdr, 'dont sans n°': r.sn || 0, 'Bacs': r.bacs, '660 L': r.v660, '1100 L': r.v1100, 'Autres': r.autres, 'Abîmés / à remplacer': r.abim, 'Volume (m³)': Math.round(r.vol / 100) / 10}));
+  const synth = circStats().map(r => ({[S.circuits.length ? 'Circuit' : 'Arrondissement']: r.nom, 'Poste': r.poste, 'Longueur (m)': r.len ? Math.round(r.len) : '', 'PDR': r.pdr, 'dont sans n°': r.sn || 0, 'Bacs': r.bacs, '660 L': r.v660, '1100 L': r.v1100, 'Autres': r.autres, 'Abîmés / à remplacer': r.abim, 'Volume (m³)': Math.round(r.vol / 100) / 10}));
   const wb = XLSX.utils.book_new();
   const ws1 = XLSX.utils.json_to_sheet(lignes); ws1['!cols'] = Object.keys(lignes[0] || {}).map(k => ({wch: Math.max(10, k.length + 2)}));
   const ws2 = XLSX.utils.json_to_sheet(synth); ws2['!cols'] = Object.keys(synth[0] || {}).map(k => ({wch: Math.max(10, k.length + 2)}));
