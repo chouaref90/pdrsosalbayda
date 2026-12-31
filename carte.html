@@ -282,27 +282,32 @@ body.fv-open{overflow:hidden}
 .fv-fields input{height:34px;font-size:13px;padding:0 8px}
 .fv-pages{padding:20px 0;display:flex;flex-direction:column;align-items:center;gap:20px}
 .fpage{width:210mm;height:297mm;background:#fff;box-shadow:0 4px 18px rgba(0,0,0,.18);padding:10mm 12mm;box-sizing:border-box;display:flex;flex-direction:column;gap:4.5mm;color:#111;font-family:Arial,Helvetica,sans-serif;font-size:11pt;overflow:hidden;position:relative;flex:0 0 auto}
-.fh{display:grid;grid-template-columns:42mm 1fr 42mm;border:1.2px solid #333}
-.fh-l,.fh-r{display:flex;align-items:center;justify-content:center;padding:3mm}
-.fh-l{border-right:1.2px solid #333}.fh-r{border-left:1.2px solid #333}
-.fh-l img,.fh-r img{max-width:100%;max-height:30mm}
-.fc-ph{border:1.5px dashed #888;border-radius:4px;padding:5mm 3mm;text-align:center;font-size:10pt;color:#333;line-height:1.4}
-.fh-c{padding:2mm 4mm;display:flex;flex-direction:column;gap:2mm}
-.fh-t{border:1px solid #333;text-align:center;padding:2mm;display:flex;flex-direction:column;gap:1.5mm;font-size:10.5pt}
-.fh-t b{font-style:italic}
-.fh-c table{border-collapse:collapse;width:100%;font-size:10.5pt}
-.fh-c td{border:1px solid #333;padding:1mm 2.5mm;white-space:normal;text-align:left}
-.fh-c td:first-child{font-weight:700;width:45%}
-.fphoto{height:70mm;border:1.5px solid #2c7da0;padding:2mm;display:flex;gap:2mm;align-self:center;width:80%;box-sizing:border-box}
+.fh{display:flex;flex-direction:column;border-radius:3mm;overflow:hidden;border:1px solid #D5DCEA}
+.fh-top{display:grid;grid-template-columns:36mm 1fr 36mm;align-items:center;gap:4mm;padding:3.5mm 5mm;background:#fff}
+.fh-l,.fh-r{display:flex;align-items:center;justify-content:center;height:24mm}
+.fh-l img,.fh-r img{max-width:100%;max-height:24mm;object-fit:contain}
+.fc-ph{border:1.5px dashed #888;border-radius:4px;padding:4mm 3mm;text-align:center;font-size:9.5pt;color:#333;line-height:1.4}
+.fh-t{text-align:center;display:flex;flex-direction:column;align-items:center;gap:1.6mm}
+.fh-k{display:inline-block;background:#E00819;color:#fff;font-size:8.5pt;font-weight:700;letter-spacing:.14em;text-transform:uppercase;padding:1.1mm 3.5mm;border-radius:10mm}
+.fh-t b{font-size:15pt;line-height:1.15;color:#264C98;font-weight:800;letter-spacing:.02em;text-transform:uppercase}
+.fh-t em{font-size:8.5pt;color:#6B7280;font-style:normal;letter-spacing:.04em}
+.fh-band{height:1.6mm;background:linear-gradient(90deg,#264C98 0 62%,#E00819 62% 100%)}
+.fh-grid{display:grid;grid-template-columns:1fr 1.25fr 1fr 1fr;background:#F3F6FB}
+.fh-c{padding:2.4mm 4mm;display:flex;flex-direction:column;gap:.8mm;border-right:1px solid #DCE3EF;min-width:0}
+.fh-c small{font-size:7.5pt;color:#6B7280;text-transform:uppercase;letter-spacing:.08em;font-weight:700}
+.fh-c b{font-size:10.5pt;color:#111;overflow-wrap:anywhere}
+.fh-c.pdr{background:#264C98;border-right:0}
+.fh-c.pdr small{color:#C9D5EE}.fh-c.pdr b{color:#fff;font-size:14pt;letter-spacing:.03em}
+.fphoto{height:70mm;border:1.2px solid #B9C7E3;border-radius:2.5mm;padding:2mm;display:flex;gap:2mm;align-self:center;width:80%;box-sizing:border-box}
 .fphoto img{flex:1;min-width:0;height:100%;object-fit:cover}
 .fnophoto{flex:1;display:flex;align-items:center;justify-content:center;color:#888;background:#f4f4f4;font-style:italic}
-.finfo{border:1.5px solid #2c7da0;padding:4.5mm 7mm;display:flex;flex-direction:column;gap:2.2mm;font-size:11pt}
+.finfo{border:1.2px solid #B9C7E3;border-radius:2.5mm;border-left:1.6mm solid #264C98;padding:4.5mm 7mm;display:flex;flex-direction:column;gap:2.2mm;font-size:11pt}
 .finfo span{display:inline-block;width:32mm;font-weight:700}
 .finfo small{color:#555}
-.fmap{height:50mm;border:1.5px solid #2c7da0;width:85%;align-self:center;box-sizing:border-box}
+.fmap{height:50mm;border:1.2px solid #B9C7E3;border-radius:2.5mm;overflow:hidden;width:85%;align-self:center;box-sizing:border-box}
 .fpin{width:22px;height:22px;background:#E00819;border:3px solid #fff;border-radius:50% 50% 50% 0;transform:rotate(-45deg);box-shadow:0 2px 6px rgba(0,0,0,.4)}
 .fsig{display:grid;grid-template-columns:1fr 1fr;gap:12mm;padding:0 10mm}
-.fsig div{border:1.5px solid #2c7da0;height:28mm;padding:2mm 3mm;font-size:10pt}
+.fsig div{border:1.2px solid #B9C7E3;border-radius:2.5mm;height:28mm;padding:2mm 3mm;font-size:10pt}
 .ffoot{display:flex;justify-content:center;position:relative;font-size:10.5pt;margin-top:auto}
 .fnum{position:absolute;right:0;font-size:9pt;color:#555}
 .fpage .leaflet-control-attribution{font-size:7px}
@@ -1029,13 +1034,18 @@ function fichePage(p, i, n) {
   const commune = CONFIG.logoCommune ? `<img src="${CONFIG.logoCommune}" alt="Commune de Casablanca">` : '<div class="fc-ph">Commune de<br><b>Casablanca</b></div>';
   return `<section class="fpage">
     <div class="fh">
-      <div class="fh-l"><img src="${CONFIG.logo}" alt="SOS Al Bayda"></div>
-      <div class="fh-c">
-        <div class="fh-t"><i>Fiche de Pré-réception</i><b>POINTS DE REGROUPEMENT AMÉNAGÉS</b></div>
-        <table><tr><td>Contrat N°</td><td data-fc="contrat"></td></tr><tr><td>Préfecture</td><td data-fc="prefecture" data-own="${esc(p.prefecture || '')}"></td></tr>
-        <tr><td>Arrondissement</td><td data-fc="arrondissement" data-own="${esc(p.arrondissement || '')}"></td></tr><tr><td>N° PDR</td><td><b>${esc(p.numero)}</b></td></tr></table>
+      <div class="fh-top">
+        <div class="fh-l"><img src="${CONFIG.logo}" alt="SOS Al Bayda"></div>
+        <div class="fh-t"><span class="fh-k">Fiche de pré-réception</span><b>Points de regroupement<br>aménagés</b><em>Inventaire des PDR et bacs</em></div>
+        <div class="fh-r">${commune}</div>
       </div>
-      <div class="fh-r">${commune}</div>
+      <div class="fh-band"></div>
+      <div class="fh-grid">
+        <div class="fh-c"><small>Contrat N°</small><b data-fc="contrat" data-fb="1"></b></div>
+        <div class="fh-c"><small>Préfecture</small><b data-fc="prefecture" data-fb="1" data-own="${esc(p.prefecture || '')}"></b></div>
+        <div class="fh-c"><small>Arrondissement</small><b data-fc="arrondissement" data-fb="1" data-own="${esc(p.arrondissement || '')}"></b></div>
+        <div class="fh-c pdr"><small>N° PDR</small><b>${esc(p.numero)}</b></div>
+      </div>
     </div>
     <div class="fphoto ${photos.length > 1 ? 'multi' : ''}">${photos.length ? photos.map(u => `<img src="${esc(u)}" alt="Photo du bac">`).join('') : '<div class="fnophoto">Photo non disponible</div>'}</div>
     <div class="finfo">
@@ -1052,7 +1062,7 @@ function fichePage(p, i, n) {
   </section>`;
 }
 function ficheFill() {
-  document.querySelectorAll('#ficheView [data-fc]').forEach(el => el.textContent = el.dataset.own || FICHE[el.dataset.fc] || (el.closest('table') ? '—' : ''));
+  document.querySelectorAll('#ficheView [data-fc]').forEach(el => el.textContent = el.dataset.own || FICHE[el.dataset.fc] || (el.dataset.fb || el.closest('table') ? '—' : ''));
   document.querySelectorAll('#ficheView [data-fdate]').forEach(el => el.textContent = ficheDate({created_at: el.dataset.fdate}));
 }
 function openFiches(list) {
