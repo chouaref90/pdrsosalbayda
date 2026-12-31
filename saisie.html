@@ -497,6 +497,7 @@ body.fv-open{overflow:hidden}
         <button class="btn ghost sm" onclick="refreshAll()">Actualiser</button></header>
       <div class="kpis" id="kpis"></div>
       <div class="filters">
+        <label class="f">Afficher<select id="cType" onchange="drawAll()"><option value="">PDR et bacs</option><option value="pdr">PDR aménagés seulement</option><option value="bac">Points de bacs seulement</option></select></label>
         <label class="f">Arrondissement<select id="cArr" onchange="drawAll(true)"><option value="">Tous</option></select></label>
         <label class="f">Poste<select id="cPoste" onchange="drawAll()"><option value="">Tous</option></select></label>
         <label class="f">Circuit<select id="cCircuit" onchange="drawAll(true)"><option value="">Tous</option></select></label>
@@ -1138,9 +1139,10 @@ function baseLayers(map, sat) {
 }
 const pdrIcon = (txt, col) => L.divIcon({className: '', html: `<span class="pdr-ic" style="background:${col || 'var(--red)'}">${esc(txt)}</span>`, iconSize: [0, 0]});
 const BAC_COL = n => n >= 3 ? '#7A0610' : n === 2 ? '#E00819' : '#F59E0B';
+const isPR = p => !p.sans_numero || /—\s*PR\b/.test(p.observation || '');
 function pdrPopup(p) {
   return `<div style="min-width:220px;font-family:Poppins,sans-serif;font-size:12.5px">
-    <div style="font-family:'IBM Plex Mono';font-weight:700;font-size:15px">${esc(p.numero)} ${p._pending ? '<span class="tag w">en attente</span>' : ''}</div>
+    <div style="font-family:'IBM Plex Mono';font-weight:700;font-size:15px">${esc(p.numero)} ${isPR(p) ? '<span class="tag" style="background:#264C98;color:#fff">PDR aménagé</span>' : '<span class="tag w">Point de bacs</span>'} ${p._pending ? '<span class="tag w">en attente</span>' : ''}</div>
     <div>${esc(p.rue || '—')}${p.quartier ? ', ' + esc(p.quartier) : ''}</div>
     <div class="mini">${p.arrondissement ? 'Arrondissement : <b>' + esc(p.arrondissement) + '</b>' : 'Circuit : <b>' + esc(p.circuit_nom || 'hors circuit') + '</b>'}</div>
     <div class="mini mono">X ${fmt(p.x_lambert, 2)} · Y ${fmt(p.y_lambert, 2)}</div>
@@ -1283,6 +1285,7 @@ function drawAll(fit) {
     sa.value = [...sa.options].some(o => o.value === fa0) ? fa0 : '';
   }
   const fa = sa.value, okA = p => !fa || (fa === '∅' ? !p.arrondissement : p.arrondissement === fa);
+  const ft = $('#cType').value, okT = p => !ft || (ft === 'pdr') === isPR(p);
   const cs = S.circuits.filter(c => (!fp || c.poste === fp) && (!fc || c.id == fc));
   const ids = new Set(cs.map(c => c.id));
   cs.forEach(c => {
@@ -1293,15 +1296,16 @@ function drawAll(fit) {
       .bindPopup(`<b>${esc(c.nom)}</b><br>${esc(c.poste || '')}${c.secteur ? ' · ' + esc(c.secteur) : ''}<br>Longueur : ${fmtDist(c.longueur_m)}<br>${n.length} PDR · ${n.reduce((s, p) => s + (p.nb_bacs || 0), 0)} bacs${AFF.traceLine(c.id) ? '<div style="margin-top:6px;padding-top:6px;border-top:1px solid #EEF1F5"><span class="mini">Affectation du jour</span><br>' + AFF.traceLine(c.id) + '</div>' : ''}<br>`)
       .addTo(allLayers.circ);
   });
-  const ps = S.pdrs.filter(p => okA(p) && (fc ? p.circuit_id == fc : (!fp || ids.has(p.circuit_id) || (!p.circuit_id && !fp))));
+  const ps = S.pdrs.filter(p => okA(p) && okT(p) && (fc ? p.circuit_id == fc : (!fp || ids.has(p.circuit_id) || (!p.circuit_id && !fp))));
   ps.forEach(p => {
-    L.circleMarker([p.lat, p.lng], {radius: 7, color: p.sans_numero ? '#264C98' : '#fff', weight: p.sans_numero ? 3 : 2, dashArray: p.sans_numero ? '3 2' : null, fillColor: p._pending ? '#9CA3AF' : BAC_COL(p.nb_bacs), fillOpacity: 1})
+    const pr = isPR(p);
+    L.circleMarker([p.lat, p.lng], pr ? {radius: 9, color: '#fff', weight: 3, fillColor: p._pending ? '#9CA3AF' : '#264C98', fillOpacity: 1} : {radius: 6, color: '#fff', weight: 1.5, fillColor: p._pending ? '#9CA3AF' : BAC_COL(p.nb_bacs), fillOpacity: 1})
       .bindTooltip(p.numero).bindPopup(pdrPopup(p)).addTo(allLayers.pdr);
   });
   const postes = [...new Set(cs.map(c => c.poste).filter(Boolean))];
   legendCtl.getContainer().innerHTML =
     (byP ? postes.map(p => `<div><s style="background:${POSTE_COL[p] || '#0E7C3A'}"></s>${esc(p)}</div>`).join('') : '') +
-    `<div><i style="background:#F59E0B"></i>PDR 1 bac</div><div><i style="background:#E00819"></i>PDR 2 bacs</div><div><i style="background:#7A0610"></i>PDR 3 bacs et +</div><div><i style="background:#fff;border:2px dashed #264C98;box-sizing:border-box"></i>Sans n° de PDR</div>`;
+    `<div><i style="background:#264C98;border:2px solid #fff;box-shadow:0 0 0 1px #264C98;box-sizing:border-box"></i>PDR aménagé (PR)</div><div style="margin-top:4px;font-weight:600">Points de bacs</div><div><i style="background:#F59E0B"></i>1 bac</div><div><i style="background:#E00819"></i>2 bacs</div><div><i style="background:#7A0610"></i>3 bacs et +</div>`;
   renderKpis(cs, ps);
   if ((fit || !S._fitted) && (cs.length || ps.length)) {
     const g = L.featureGroup(fa && ps.length ? allLayers.pdr.getLayers() : [...allLayers.circ.getLayers(), ...allLayers.pdr.getLayers()]);
@@ -1310,11 +1314,12 @@ function drawAll(fit) {
 }
 function renderKpis(cs, ps) {
   const nb = ps.reduce((s, p) => s + (p.nb_bacs || 0), 0), vol = ps.reduce((s, p) => s + (+p.volume_total_l || 0), 0);
-  const couverts = cs.filter(c => ps.some(p => p.circuit_id == c.id)).length;
-  $('#kpis').innerHTML = `
+  const couverts = cs.filter(c => ps.some(p => p.circuit_id == c.id)).length, npr = ps.filter(isPR).length;
+  $('#kpis').innerHTML = (S.circuits.length ? `
     <div class="kpi"><div class="v">${fmt(cs.length)}</div><div class="l">Circuits</div></div>
-    <div class="kpi g"><div class="v">${fmt(couverts)}</div><div class="l">Circuits inventoriés</div></div>
-    <div class="kpi r"><div class="v">${fmt(ps.length)}</div><div class="l">PDR</div></div>
+    <div class="kpi g"><div class="v">${fmt(couverts)}</div><div class="l">Circuits inventoriés</div></div>` : '') + `
+    <div class="kpi"><div class="v">${fmt(npr)}</div><div class="l">PDR aménagés</div></div>
+    <div class="kpi g"><div class="v">${fmt(ps.length - npr)}</div><div class="l">Points de bacs</div></div>
     <div class="kpi r"><div class="v">${fmt(nb)}</div><div class="l">Bacs</div></div>
     <div class="kpi o"><div class="v">${fmt(vol / 1000, 1)}</div><div class="l">Volume total (m³)</div></div>`;
 }
@@ -1323,7 +1328,7 @@ function findPdr() {
   const q = $('#cSearch').value.trim().toLowerCase(); if (!q) return;
   const p = S.pdrs.find(p => p.numero.toLowerCase() === q) || S.pdrs.find(p => p.numero.toLowerCase().includes(q) || (p.rue || '').toLowerCase().includes(q));
   if (!p) return toast('Aucun PDR trouvé', 'err');
-  $('#cPoste').value = ''; $('#cCircuit').value = ''; $('#cArr').value = ''; drawAll();
+  $('#cPoste').value = ''; $('#cCircuit').value = ''; $('#cArr').value = ''; $('#cType').value = ''; drawAll();
   mapAll.setView([p.lat, p.lng], 19);
   allLayers.pdr.eachLayer(l => { const ll = l.getLatLng(); if (ll.lat === p.lat && ll.lng === p.lng) l.openPopup(); });
 }
