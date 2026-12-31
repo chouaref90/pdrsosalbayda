@@ -501,11 +501,11 @@ body.fv-open{overflow:hidden}
 
     <!-- ============ LISTE ============ -->
     <section id="v-liste" class="view hide">
-      <header class="top"><div><h1>Inventaire</h1><div class="sub">Synthèse par circuit et liste des PDR</div></div>
+      <header class="top"><div><h1>Inventaire</h1><div class="sub">Synthèse par arrondissement et liste des PDR</div></div>
         <button class="btn" onclick="exportXlsx()">Exporter Excel</button></header>
-      <div class="card"><h3>Synthèse par circuit</h3><div class="tablewrap" id="tblCirc"></div></div>
+      <div class="card"><h3>Synthèse par arrondissement</h3><div class="tablewrap" id="tblCirc"></div></div>
       <div class="card">
-        <div class="row" style="justify-content:space-between"><h3>Points de regroupement</h3><div class="row"><input id="lSearch" placeholder="Rechercher (N°, rue, quartier, agent)" style="max-width:320px" oninput="renderPdrTable()"><button class="btn" id="btnFiches" onclick="fichesListe()" title="Une fiche A4 par PDR de la liste affichée">Fiches PDF</button></div></div>
+        <div class="row" style="justify-content:space-between"><h3>Points de regroupement</h3><div class="row"><input id="lSearch" placeholder="Rechercher (N°, rue, arrondissement, agent)" style="max-width:320px" oninput="renderPdrTable()"><button class="btn" id="btnFiches" onclick="fichesListe()" title="Une fiche A4 par PDR de la liste affichée">Fiches PDF</button></div></div>
         <div class="tablewrap" id="tblPdr"></div>
       </div>
     </section>
@@ -1031,8 +1031,8 @@ function fichePage(p, i, n) {
       <div class="fh-l"><img src="${CONFIG.logo}" alt="SOS Al Bayda"></div>
       <div class="fh-c">
         <div class="fh-t"><i>Fiche de Pré-réception</i><b>POINTS DE REGROUPEMENT AMÉNAGÉS</b></div>
-        <table><tr><td>Contrat N°</td><td data-fc="contrat"></td></tr><tr><td>Préfecture</td><td data-fc="prefecture"></td></tr>
-        <tr><td>Arrondissement</td><td data-fc="arrondissement"></td></tr><tr><td>N° PDR</td><td><b>${esc(p.numero)}</b></td></tr></table>
+        <table><tr><td>Contrat N°</td><td data-fc="contrat"></td></tr><tr><td>Préfecture</td><td data-fc="prefecture" data-own="${esc(p.prefecture || '')}"></td></tr>
+        <tr><td>Arrondissement</td><td data-fc="arrondissement" data-own="${esc(p.arrondissement || '')}"></td></tr><tr><td>N° PDR</td><td><b>${esc(p.numero)}</b></td></tr></table>
       </div>
       <div class="fh-r">${commune}</div>
     </div>
@@ -1051,7 +1051,7 @@ function fichePage(p, i, n) {
   </section>`;
 }
 function ficheFill() {
-  document.querySelectorAll('#ficheView [data-fc]').forEach(el => el.textContent = FICHE[el.dataset.fc] || (el.closest('table') ? '—' : ''));
+  document.querySelectorAll('#ficheView [data-fc]').forEach(el => el.textContent = el.dataset.own || FICHE[el.dataset.fc] || (el.closest('table') ? '—' : ''));
   document.querySelectorAll('#ficheView [data-fdate]').forEach(el => el.textContent = ficheDate({created_at: el.dataset.fdate}));
 }
 function openFiches(list) {
@@ -1064,7 +1064,7 @@ function openFiches(list) {
   v.innerHTML = `<div class="fv-bar">
       <div class="fv-top"><b>${list.length} fiche${list.length > 1 ? 's' : ''} de pré-réception</b><span id="fvStatus" class="mini"></span>
         <button class="btn sm" id="fvPrint" onclick="printFiches()">Imprimer / PDF</button><button class="btn sm ghost" onclick="closeFiches()">Fermer</button></div>
-      <div class="fv-fields">${fld('contrat', 'Contrat N°')}${fld('prefecture', 'Préfecture')}${fld('arrondissement', 'Arrondissement')}${fld('date', 'Date (vide = date de saisie)', 'date')}${fld('descriptif', 'Descriptif')}${fld('gauche', 'Signature gauche')}${fld('droite', 'Signature droite')}</div>
+      <div class="fv-fields">${fld('contrat', 'Contrat N°')}${fld('prefecture', 'Préfecture (si absente du PDR)')}${fld('arrondissement', 'Arrondissement (si absent du PDR)')}${fld('date', 'Date (vide = date de saisie)', 'date')}${fld('descriptif', 'Descriptif')}${fld('gauche', 'Signature gauche')}${fld('droite', 'Signature droite')}</div>
     </div><div class="fv-pages">${list.map((p, i) => fichePage(p, i, list.length)).join('')}</div>`;
   document.body.appendChild(v); document.body.classList.add('fv-open');
   v.querySelectorAll('[data-fk]').forEach(inp => inp.addEventListener('input', () => { FICHE[inp.dataset.fk] = inp.value; store.set('pdr_fiche_cfg', FICHE); ficheFill(); }));
@@ -1130,7 +1130,7 @@ function pdrPopup(p) {
   return `<div style="min-width:220px;font-family:Poppins,sans-serif;font-size:12.5px">
     <div style="font-family:'IBM Plex Mono';font-weight:700;font-size:15px">${esc(p.numero)} ${p._pending ? '<span class="tag w">en attente</span>' : ''}</div>
     <div>${esc(p.rue || '—')}${p.quartier ? ', ' + esc(p.quartier) : ''}</div>
-    <div class="mini">Circuit : <b>${esc(p.circuit_nom || 'hors circuit')}</b></div>
+    <div class="mini">${p.arrondissement ? 'Arrondissement : <b>' + esc(p.arrondissement) + '</b>' : 'Circuit : <b>' + esc(p.circuit_nom || 'hors circuit') + '</b>'}</div>
     <div class="mini mono">X ${fmt(p.x_lambert, 2)} · Y ${fmt(p.y_lambert, 2)}</div>
     <ul style="margin:6px 0;padding-left:18px">${(p.bacs || []).map(b => `<li>${esc(b.type_bac)} — ${fmt(b.volume_l)} L <span class="tag ${b.etat === 'Bon' ? 'ok' : b.etat === 'Abîmé' ? 'w' : 'ko'}">${esc(b.etat)}</span>${p.id > 0 ? ` <button class="xbac" title="Supprimer ce bac" onclick="delBacSaved(${p.id}, ${b.rang})">✕ Supprimer</button>` : ''}</li>`).join('')}</ul>
     ${(p.bacs || []).some(b => b.photo_url) ? `<div>${(p.bacs || []).filter(b => b.photo_url).map(b => `<a href="${esc(b.photo_url)}" target="_blank"><img class="pop-ph" src="${esc(b.photo_url)}" alt="Bac ${b.rang}"></a>`).join('')}</div>` : ''}
@@ -1312,6 +1312,12 @@ function findPdr() {
    LISTES & EXPORT
    ===================================================================== */
 function circStats() {
+  if (!S.circuits.length) {
+    const g = {}; S.pdrs.forEach(p => (g[p.arrondissement || 'Sans arrondissement'] ||= []).push(p));
+    return Object.entries(g).sort((a, b) => a[0].localeCompare(b[0], 'fr')).map(([nom, ps]) => { const bacs = ps.flatMap(p => p.bacs || []);
+      return {nom, poste: '', pdr: ps.length, sn: ps.filter(p => p.sans_numero).length, bacs: bacs.length, vol: bacs.reduce((s, b) => s + (+b.volume_l || 0), 0),
+        v660: bacs.filter(b => b.volume_l == 660).length, v1100: bacs.filter(b => b.volume_l == 1100).length, autres: bacs.filter(b => b.volume_l != 660 && b.volume_l != 1100).length, abim: bacs.filter(b => b.etat !== 'Bon').length}; });
+  }
   const rows = S.circuits.map(c => {
     const ps = S.pdrs.filter(p => p.circuit_id == c.id); const bacs = ps.flatMap(p => p.bacs || []);
     return {c, nom: c.nom, poste: c.poste || '', pdr: ps.length, bacs: bacs.length, vol: bacs.reduce((s, b) => s + (+b.volume_l || 0), 0),
@@ -1324,18 +1330,18 @@ function circStats() {
 }
 function renderLists() {
   const rows = circStats(); const T = k => rows.reduce((s, r) => s + (r[k] || 0), 0);
-  $('#tblCirc').innerHTML = `<table><thead><tr><th>Circuit</th><th>Poste</th><th class="n">Longueur</th><th class="n">PDR</th><th class="n">dont sans n°</th><th class="n">Bacs</th><th class="n">660 L</th><th class="n">1100 L</th><th class="n">Autres</th><th class="n">Abîmés / à remplacer</th><th class="n">Volume (m³)</th></tr></thead><tbody>
+  $('#tblCirc').innerHTML = `<table><thead><tr><th>${S.circuits.length ? 'Circuit' : 'Arrondissement'}</th><th>Poste</th><th class="n">Longueur</th><th class="n">PDR</th><th class="n">dont sans n°</th><th class="n">Bacs</th><th class="n">660 L</th><th class="n">1100 L</th><th class="n">Autres</th><th class="n">Abîmés / à remplacer</th><th class="n">Volume (m³)</th></tr></thead><tbody>
     ${rows.map(r => `<tr><td><b>${esc(r.nom)}</b></td><td>${r.poste ? `<span class="tag ${posteTag(r.poste)}">${esc(r.poste)}</span>` : ''}</td><td class="n">${fmtDist(r.len)}</td><td class="n">${r.pdr}</td><td class="n">${r.sn || 0}</td><td class="n">${r.bacs}</td><td class="n">${r.v660}</td><td class="n">${r.v1100}</td><td class="n">${r.autres}</td><td class="n">${r.abim}</td><td class="n">${fmt(r.vol / 1000, 1)}</td></tr>`).join('')}
     <tr class="tot"><td>Total</td><td></td><td></td><td class="n">${T('pdr')}</td><td class="n">${T('sn')}</td><td class="n">${T('bacs')}</td><td class="n">${T('v660')}</td><td class="n">${T('v1100')}</td><td class="n">${T('autres')}</td><td class="n">${T('abim')}</td><td class="n">${fmt(T('vol') / 1000, 1)}</td></tr></tbody></table>`;
   renderPdrTable();
 }
 function renderPdrTable() {
   const q = ($('#lSearch').value || '').toLowerCase();
-  const ps = S.pdrs.filter(p => !q || [p.numero, p.rue, p.quartier, p.circuit_nom, p.agent_nom].some(v => (v || '').toLowerCase().includes(q)))
+  const ps = S.pdrs.filter(p => !q || [p.numero, p.rue, p.quartier, p.arrondissement, p.circuit_nom, p.agent_nom].some(v => (v || '').toLowerCase().includes(q)))
     .sort((a, b) => (b.created_at || '').localeCompare(a.created_at || ''));
   S.lastListe = [...ps].reverse(); const bf = $('#btnFiches'); if (bf) bf.textContent = `Fiches PDF (${ps.filter(p => p.id > 0).length})`;
-  $('#tblPdr').innerHTML = `<table><thead><tr><th>Actions</th><th>N° PDR</th><th>Rue</th><th>Circuit</th><th class="n">Bacs</th><th>Détail</th><th class="n">X</th><th class="n">Y</th><th>Agent</th><th>Date</th></tr></thead><tbody>
-    ${ps.map(p => `<tr><td style="white-space:nowrap">${p.id > 0 ? `<button class="btn sm ghost" onclick="editPdr(${p.id})">Modifier</button><button class="btn sm ghost delpdr" style="margin-left:6px" onclick="delPdrSaved(${p.id})">Supprimer</button><button class="btn sm ghost" style="margin-left:6px" onclick="openFiches([S.pdrs.find(x => x.id === ${p.id})])">Fiche</button>` : ''}</td><td class="mono"><b>${esc(p.numero)}</b> ${p._pending ? '<span class="tag w">en attente</span>' : ''}${p.sans_numero ? ' <span class="tag m">sans n°</span>' : ''}</td><td>${esc(p.rue || '—')}</td><td>${esc(p.circuit_nom || 'Hors circuit')}</td><td class="n">${p.nb_bacs}</td>
+  $('#tblPdr').innerHTML = `<table><thead><tr><th>Actions</th><th>N° PDR</th><th>Rue</th><th>Arrondissement</th><th class="n">Bacs</th><th>Détail</th><th class="n">X</th><th class="n">Y</th><th>Agent</th><th>Date</th></tr></thead><tbody>
+    ${ps.map(p => `<tr><td style="white-space:nowrap">${p.id > 0 ? `<button class="btn sm ghost" onclick="editPdr(${p.id})">Modifier</button><button class="btn sm ghost delpdr" style="margin-left:6px" onclick="delPdrSaved(${p.id})">Supprimer</button><button class="btn sm ghost" style="margin-left:6px" onclick="openFiches([S.pdrs.find(x => x.id === ${p.id})])">Fiche</button>` : ''}</td><td class="mono"><b>${esc(p.numero)}</b> ${p._pending ? '<span class="tag w">en attente</span>' : ''}${p.sans_numero ? ' <span class="tag m">sans n°</span>' : ''}</td><td>${esc(p.rue || '—')}</td><td>${esc(p.arrondissement || p.circuit_nom || '—')}</td><td class="n">${p.nb_bacs}</td>
       <td>${(p.bacs || []).map(b => `<span class="tag ${b.etat === 'Bon' ? 'x' : b.etat === 'Abîmé' ? 'w' : 'ko'}">${esc(b.type_bac)}${p.id > 0 ? `<button class="xbac" title="Supprimer ce bac" onclick="delBacSaved(${p.id}, ${b.rang})">✕</button>` : ''}</span>`).join(' ')}</td>
       <td class="n">${fmt(p.x_lambert, 2)}</td><td class="n">${fmt(p.y_lambert, 2)}</td><td>${esc(p.agent_nom || '')}</td><td>${p.created_at ? new Date(p.created_at).toLocaleDateString('fr-FR') : ''}</td>
       </tr>`).join('') || '<tr><td colspan="10" class="mini">Aucun PDR.</td></tr>'}</tbody></table>`;
@@ -1349,7 +1355,7 @@ async function delPdr(id) {
 function exportXlsx() {
   const lignes = [];
   S.pdrs.forEach(p => (p.bacs || []).forEach(b => lignes.push({
-    'N° PDR': p.numero, 'Sans n° PDR': p.sans_numero ? 'Oui' : 'Non', 'Circuit': p.circuit_nom || 'Hors circuit', 'Poste': p.circuit_poste || '', 'Rue': p.rue || '', 'Quartier': p.quartier || '',
+    'N° PDR': p.numero, 'Sans n° PDR': p.sans_numero ? 'Oui' : 'Non', 'Préfecture': p.prefecture || '', 'Arrondissement': p.arrondissement || '', 'Circuit': p.circuit_nom || 'Hors circuit', 'Poste': p.circuit_poste || '', 'Rue': p.rue || '', 'Quartier': p.quartier || '',
     'X Lambert': p.x_lambert != null ? +p.x_lambert : '', 'Y Lambert': p.y_lambert != null ? +p.y_lambert : '', 'Latitude': p.lat, 'Longitude': p.lng,
     'Précision GPS (m)': p.precision_m ?? '', 'Distance au circuit (m)': p.dist_circuit_m ?? '',
     'Bac n°': b.rang, 'Type de bac': b.type_bac, 'Volume (L)': b.volume_l, 'État': b.etat, 'Photo du bac': b.photo_url || '',
